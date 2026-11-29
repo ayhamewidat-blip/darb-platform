@@ -1,0 +1,15 @@
+# مكتبات المشروع (بتنزل لوحدها بـ npm install)
+node_modules/
+
+# قواعد البيانات المحلية (فيها بيانات التجربة)
+*.db
+*.db-shm
+*.db-wal
+
+# نتائج وتقارير Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# ملفات الأسرار، ما بتنرفع أبدًا
+.env

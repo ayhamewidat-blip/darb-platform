@@ -1,0 +1,497 @@
+{
+  "info": {
+    "_postman_id": "f740f158-cdae-432d-b44a-450ffe7c958c",
+    "name": "Darb API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "12882597"
+  },
+  "item": [
+    {
+      "name": "POST - Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\r\npm.collectionVariables.set(\"token\", data.token);\r\n\r\n// اختبار: رمز الرد 200\r\npm.test(\"Login status is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الرد فيه token نصي غير فاضي\r\npm.test(\"Response has a token\", function () {\r\n  const data = pm.response.json();\r\n  pm.expect(data.token).to.be.a(\"string\");\r\n  pm.expect(data.token.length).to.be.above(10);\r\n});\r\n\r\n// اختبار: المستخدم طالب والبريد صحيح\r\npm.test(\"User is the student\", function () {\r\n  const user = pm.response.json().user;\r\n  pm.expect(user.role).to.eql(\"student\");\r\n  pm.expect(user.email).to.eql(\"student@darb.test\");\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"student@darb.test\",\r\n  \"password\": \"Student123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/login",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST - Login (wrong password)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: الخادم لازم يرفض بالرمز 401\r\npm.test(\"Wrong password returns 401\", function () {\r\n  pm.response.to.have.status(401);\r\n});\r\n\r\n// اختبار: الرد فيه رسالة خطأ ولا فيه token\r\npm.test(\"Response has an error and no token\", function () {\r\n  const data = pm.response.json();\r\n  pm.expect(data.error).to.be.a(\"string\");\r\n  pm.expect(data).to.not.have.property(\"token\");\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"student@darb.test\",\r\n  \"password\": \"Awo@12345\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/login",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - List courses",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد لازم يكون 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الرد لازم يكون قائمة فيها دورة واحدة على الأقل\r\npm.test(\"Response is a non-empty list\", function () {\r\n  const courses = pm.response.json();\r\n  pm.expect(courses).to.be.an(\"array\");\r\n  pm.expect(courses.length).to.be.above(0);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Course details",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الرد هو الدورة رقم 1 وعنوانها نص\r\npm.test(\"Response is course 1 with a title\", function () {\r\n  const course = pm.response.json();\r\n  pm.expect(course.id).to.eql(1);\r\n  pm.expect(course.title).to.be.a(\"string\");\r\n});\r\n\r\n// اختبار: الدورة فيها دروس\r\npm.test(\"Course has lessons\", function () {\r\n  const course = pm.response.json();\r\n  pm.expect(course.lessons).to.be.an(\"array\");\r\n  pm.expect(course.lessons.length).to.be.above(0);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST - Enroll in course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الخادم أكّد نجاح التسجيل\r\npm.test(\"Response confirms enrollment\", function () {\r\n  pm.expect(pm.response.json().ok).to.eql(true);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses/2/enroll",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "2",
+            "enroll"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST - Login (teacher)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\r\npm.collectionVariables.set(\"teacherToken\", data.token);\r\n\r\n// اختبار: رمز الرد 200\r\npm.test(\"Teacher login status is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الرد فيه token نصي غير فاضي\r\npm.test(\"Response has a token\", function () {\r\n  const data = pm.response.json();\r\n  pm.expect(data.token).to.be.a(\"string\");\r\n  pm.expect(data.token.length).to.be.above(10);\r\n});\r\n\r\n// اختبار: المستخدم معلّم والبريد صحيح\r\npm.test(\"User is the teacher\", function () {\r\n  const user = pm.response.json().user;\r\n  pm.expect(user.role).to.eql(\"teacher\");\r\n  pm.expect(user.email).to.eql(\"teacher@darb.test\");\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"teacher@darb.test\",\r\n  \"password\": \"Teacher123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/login",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST - Create course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: الرمز 201 يعني \"تم الإنشاء\"\r\npm.test(\"Status code is 201\", function () {\r\n  pm.response.to.have.status(201);\r\n});\r\n\r\n// اختبار: الرد فيه رقم الدورة الجديدة\r\npm.test(\"Response has a numeric course id\", function () {\r\n  const data = pm.response.json();\r\n  pm.expect(data.id).to.be.a(\"number\");\r\n  pm.expect(data.id).to.be.above(0);\r\n});\r\n// حفظ رقم الدورة الجديدة في متغير لاستخدامه في طلبات التعديل والحذف\r\nconst created = pm.response.json();\r\npm.collectionVariables.set(\"courseId\", created.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{teacherToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"title\": \"أساسيات الجبر\",\r\n  \"descr\": \"مقدمة في المعادلات والمتغيرات.\",\r\n  \"lessons\": [\r\n    { \"title\": \"المتغيرات\", \"body\": \"المتغير رمز لقيمة مجهولة.\" },\r\n    { \"title\": \"المعادلات\", \"body\": \"المعادلة تساوي بين طرفين.\" }\r\n  ],\r\n  \"quiz\": [\r\n    { \"q\": \"ما ناتج 2 + 3؟\", \"options\": [\"4\", \"5\", \"6\"], \"answer\": 1 }\r\n  ]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/courses",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PUT- Update Course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الخادم أكّد نجاح التعديل\r\npm.test(\"Response confirms the update\", function () {\r\n  pm.expect(pm.response.json().ok).to.eql(true);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{teacherToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"title\": \"Algebra Basics (Updated)\",\r\n  \"descr\": \"Updated description for this course.\",\r\n  \"lessons\": [\r\n    { \"title\": \"Variables\", \"body\": \"A variable is a symbol for an unknown value.\" },\r\n    { \"title\": \"Equations\", \"body\": \"An equation states that two sides are equal.\" },\r\n    { \"title\": \"Inequalities\", \"body\": \"An inequality compares two values.\" }\r\n  ],\r\n  \"quiz\": [\r\n    { \"q\": \"What is 2 + 3?\", \"options\": [\"4\", \"5\", \"6\"], \"answer\": 1 }\r\n  ]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/courses/{{courseId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "{{courseId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Course after update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: العنوان تغيّر فعلًا إلى القيمة الجديدة\r\npm.test(\"Title was updated\", function () {\r\n  pm.expect(pm.response.json().title).to.eql(\"Algebra Basics (Updated)\");\r\n});\r\n\r\n// اختبار: عدد الدروس صار 3 (كانا 2 قبل التعديل)\r\npm.test(\"Course now has 3 lessons\", function () {\r\n  pm.expect(pm.response.json().lessons.length).to.eql(3);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{teacherToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses/{{courseId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "{{courseId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "DELETE - Delete Course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: رمز الرد 200\r\npm.test(\"Status code is 200\", function () {\r\n  pm.response.to.have.status(200);\r\n});\r\n\r\n// اختبار: الخادم أكّد الحذف\r\npm.test(\"Response confirms the deletion\", function () {\r\n  pm.expect(pm.response.json().ok).to.eql(true);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{teacherToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses/{{courseId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "{{courseId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Course after delete",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// اختبار: الدورة المحذوفة لازم ترجع 404\npm.test(\"Deleted course returns 404\", function () {\n  pm.response.to.have.status(404);\n});\n\n// اختبار: رسالة الخطأ موجودة\npm.test(\"Response has an error message\", function () {\n  pm.expect(pm.response.json().error).to.be.a(\"string\");\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{teacherToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/courses/{{courseId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "courses",
+            "{{courseId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "teacherToken",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة دَرب التعليمية</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f9;--surf:#fff;--ink:#13213a;--mut:#5b6678;--line:#d9e0ea;--acc:#0e7c86;--acc-ink:#fff;--hi:#ffc857;--ok:#1f8a4c;--bad:#c0392b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--surf:#172236;--ink:#e8edf5;--mut:#9aa7bb;--line:#2a3850;--acc:#3cc1cc;--acc-ink:#06222a;--ok:#4ccd86;--bad:#ff7a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--surf:#172236;--ink:#e8edf5;--mut:#9aa7bb;--line:#2a3850;--acc:#3cc1cc;--acc-ink:#06222a;--ok:#4ccd86;--bad:#ff7a6b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--surf);border-bottom:1px solid var(--line);z-index:5}
+.bar{max-width:960px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:22px;margin-inline-end:auto}
+.logo b{background:var(--hi);color:#13213a;padding:0 8px;border-radius:6px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+main{max-width:960px;margin:auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:20px;margin:0 0 8px}
+p{margin:0 0 10px}.mut{color:var(--mut)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surf);padding:7px 14px;border-radius:8px}
+button.p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:500}
+button.on{border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf)}
+label{display:block;font-weight:500;margin:12px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card .tag{display:inline-block;font-size:13px;color:var(--mut)}
+.bartrack{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
+.bartrack i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lesson{border-top:1px solid var(--line);padding:12px 0}
+.lesson.done h2::after{content:" ✓";color:var(--ok)}
+.err{color:var(--bad);margin-top:8px}.okm{color:var(--ok);margin-top:8px}
+.q{margin:14px 0}.q label.o{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0}.q label.o input{width:auto}
+.login{max-width:400px;margin:40px auto}
+.demo{font-size:14px;background:var(--bg);border-radius:8px;padding:8px 12px;margin-top:14px}
+.toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><div class="bar" id="top"></div></header>
+<main id="app" data-testid="app"></main>
+<div id="toast"></div>
+<script>
+var T=sessionStorage.getItem("tk"),st={reg:false,user:null,view:"catalog",cid:null,err:"",res:null};
+async function api(m,u,b){
+  var r=await fetch("/api"+u,{method:m,headers:{"Content-Type":"application/json",Authorization:"Bearer "+(T||"")},body:b?JSON.stringify(b):undefined});
+  var j=await r.json().catch(function(){return{}});
+  if(!r.ok){if(r.status===401&&st.user){logout(true)}throw new Error(j.error||"حدث خطأ")}
+  return j}
+function $(s){return document.querySelector(s)}
+function esc(t){var d=document.createElement("div");d.textContent=t==null?"":t;return d.innerHTML}
+function toast(m){var t=$("#toast");t.innerHTML='<div class="toast" role="status" data-testid="toast">'+esc(m)+'</div>';setTimeout(function(){t.innerHTML=""},2800)}
+function go(v,c){st.view=v;st.cid=c||null;st.err="";st.res=null;render()}
+function nb(v,t){return '<button data-nav="'+v+'" data-testid="nav-'+v+'" class="'+(st.view===v?"on":"")+'">'+t+'</button>'}
+function logout(silent){if(!silent)api("POST","/logout").catch(function(){});T=null;sessionStorage.removeItem("tk");st.user=null;st.view="catalog";render()}
+function topbar(){
+  var u=st.user,h='<div class="logo">منصة <b>دَرب</b></div>';
+  if(u)h+='<nav aria-label="القائمة الرئيسية">'+nb("catalog","الدورات")+(u.role==="student"?nb("mine","دوراتي"):nb("manage","إدارة الدورات"))+nb("profile","حسابي")+'</nav><span class="mut" data-testid="user-name">'+esc(u.name)+'</span><button data-testid="logout-btn" id="lo">تسجيل الخروج</button>';
+  $("#top").innerHTML=h;var l=$("#lo");if(l)l.onclick=function(){logout()};
+  wireNav()}
+function wireNav(){
+  [].forEach.call(document.querySelectorAll("[data-nav]"),function(b){b.onclick=function(){go(b.dataset.nav)}});
+  [].forEach.call(document.querySelectorAll("[data-open]"),function(b){b.onclick=function(){go("detail",b.dataset.open)}});
+  [].forEach.call(document.querySelectorAll("[data-edit]"),function(b){b.onclick=function(){go("edit",b.dataset.edit)}});
+  [].forEach.call(document.querySelectorAll("[data-enroll]"),function(b){b.onclick=async function(){
+    try{await api("POST","/courses/"+b.dataset.enroll+"/enroll");toast("تم التسجيل في الدورة");render()}catch(e){toast(e.message)}}});
+  [].forEach.call(document.querySelectorAll("[data-done]"),function(b){b.onclick=async function(){
+    try{await api("POST","/courses/"+st.cid+"/lessons/"+b.dataset.done+"/complete");toast("أحسنت! تم إنهاء الدرس");render()}catch(e){toast(e.message)}}})}
+
+function loginView(){
+  var r=st.reg;
+  $("#app").innerHTML='<div class="login card" data-testid="'+(r?'register-card':'login-card')+'"><h1>'+(r?'إنشاء حساب':'تسجيل الدخول')+'</h1>'+
+  (r?'<label for="nm">الاسم</label><input id="nm" data-testid="reg-name" autocomplete="name">':'<p class="mut">ادخل إلى حسابك لمتابعة التعلّم.</p>')+
+  '<label for="em">البريد الإلكتروني</label><input id="em" type="email" data-testid="'+(r?'reg-email':'login-email')+'" autocomplete="username">'+
+  '<label for="pw">كلمة المرور</label><input id="pw" type="password" data-testid="'+(r?'reg-password':'login-password')+'" autocomplete="'+(r?'new-password':'current-password')+'">'+
+  (r?'<p class="mut" style="margin-top:6px">٨ أحرف على الأقل، وتحتوي حرفًا ورقمًا.</p>':'')+
+  '<div class="err" role="alert" data-testid="'+(r?'reg-error':'login-error')+'">'+esc(st.err)+'</div>'+
+  '<p><button class="p" id="go" data-testid="'+(r?'reg-submit':'login-submit')+'" style="margin-top:12px;width:100%">'+(r?'إنشاء الحساب':'دخول')+'</button></p>'+
+  '<p><button id="sw" data-testid="switch-mode" style="width:100%">'+(r?'لدي حساب بالفعل':'إنشاء حساب جديد')+'</button></p>'+
+  (r?'':'<div class="demo mut" dir="ltr" data-testid="demo-accounts">student@darb.test / Student123<br>teacher@darb.test / Teacher123</div>')+'</div>';
+  async function doGo(){
+    try{var res=await api("POST",r?"/register":"/login",r?{name:$("#nm").value,email:$("#em").value,password:$("#pw").value}:{email:$("#em").value,password:$("#pw").value});
+      T=res.token;sessionStorage.setItem("tk",T);st.user=res.user;st.err="";st.reg=false;st.view=res.user.role==="teacher"?"manage":"catalog";render()}
+    catch(e){st.err=e.message;loginView()}}
+  $("#go").onclick=doGo;$("#pw").onkeydown=function(e){if(e.key==="Enter")doGo()};
+  $("#sw").onclick=function(){st.reg=!st.reg;st.err="";loginView()}}
+
+async function catalog(){
+  var cs=await api("GET","/courses"),stu=st.user.role==="student";
+  $("#app").innerHTML='<h1>الدورات المتاحة</h1><label for="srch">ابحث عن دورة</label><input id="srch" type="search" data-testid="search" placeholder="اكتب جزءًا من العنوان أو الوصف"><div class="grid" data-testid="course-list" id="cl2"></div>';
+  function draw(){
+    var k=$("#srch").value.trim(),h="",n=0;
+    cs.forEach(function(c){if(k&&(c.title+" "+c.descr).indexOf(k)<0)return;n++;
+      h+='<article class="card" data-testid="course-card-'+c.id+'"><h2 data-testid="course-title">'+esc(c.title)+'</h2><p class="mut">'+esc(c.descr)+'</p><span class="tag">'+c.lessons+' دروس</span><div class="row" style="margin-top:10px">'+
+      '<button data-open="'+c.id+'" data-testid="open-'+c.id+'">عرض الدورة</button>'+
+      (stu&&!c.enrolled?'<button class="p" data-enroll="'+c.id+'" data-testid="enroll-'+c.id+'">سجّل في الدورة</button>':'')+
+      (stu&&c.enrolled?'<span class="mut" data-testid="enrolled-'+c.id+'">مسجّل</span>':'')+'</div></article>'});
+    $("#cl2").innerHTML=n?h:'<p class="mut" data-testid="no-results">لا توجد دورات مطابقة لبحثك.</p>';wireNav()}
+  $("#srch").oninput=draw;draw()}
+
+async function mine(){
+  var l=await api("GET","/my-courses"),h='<h1>دوراتي</h1>';
+  if(!l.length)h+='<p class="mut" data-testid="empty-mine">لم تسجّل في أي دورة بعد. افتح صفحة الدورات واختر واحدة.</p>';
+  h+='<div class="grid" data-testid="my-courses">';
+  l.forEach(function(c){h+='<article class="card" data-testid="my-course-'+c.id+'"><h2>'+esc(c.title)+'</h2><div class="bartrack"><i style="width:'+c.progress+'%"></i></div><p class="mut" data-testid="progress-'+c.id+'">التقدّم: '+c.progress+'٪'+(c.score!=null?' — نتيجة الاختبار: '+c.score+'٪':'')+'</p><button class="p" data-open="'+c.id+'" data-testid="continue-'+c.id+'">متابعة</button></article>'});
+  $("#app").innerHTML=h+'</div>'}
+
+async function detail(){
+  var c=await api("GET","/courses/"+st.cid),stu=st.user.role==="student",p=Math.round(c.done.length/c.lessons.length*100);
+  var h='<button data-nav="catalog" data-testid="back-btn">رجوع</button><h1 data-testid="course-heading">'+esc(c.title)+'</h1><p class="mut">'+esc(c.descr)+'</p>';
+  if(stu&&!c.enrolled)h+='<button class="p" data-enroll="'+c.id+'" data-testid="enroll-'+c.id+'">سجّل في الدورة</button>';
+  if(c.enrolled)h+='<div class="bartrack"><i style="width:'+p+'%"></i></div><p data-testid="progress-text">تقدّمك: '+p+'٪</p>'+(stu?'<button id="unen" data-testid="unenroll-btn">إلغاء التسجيل</button>':'')+(p===100&&c.score!=null&&c.score>=50?'<div class="card" data-testid="certificate" style="border-color:var(--ok);margin-top:12px"><h2>شهادة إتمام</h2><p>تهانينا '+esc(st.user.name)+' على إتمام دورة «'+esc(c.title)+'» بنتيجة '+c.score+'٪.</p></div>':'');  h+='<section class="card" style="margin-top:14px" data-testid="lessons">';
+  c.lessons.forEach(function(l){var d=c.done.indexOf(l.pos)>-1;
+    h+='<div class="lesson'+(d?' done':'')+'" data-testid="lesson-'+l.pos+'"><h2>'+esc(l.title)+'</h2>';
+    if(l.body!==undefined){h+='<p>'+esc(l.body)+'</p>'+(stu&&!d?'<button data-done="'+l.pos+'" data-testid="complete-lesson-'+l.pos+'">أنهيت الدرس</button>':'')}
+    else h+='<p class="mut">سجّل في الدورة لعرض المحتوى.</p>';
+    h+='</div>'});
+  h+='</section>';
+  if(c.enrolled&&c.quiz.length){
+    var sc=st.res!=null?st.res:c.score;
+    h+='<section class="card" style="margin-top:14px" data-testid="quiz"><h2>اختبار الدورة</h2>';
+    c.quiz.forEach(function(q){h+='<fieldset class="q" style="border:0;padding:0"><legend>'+esc(q.q)+'</legend>';
+      q.options.forEach(function(o,j){h+='<label class="o"><input type="radio" name="q'+q.pos+'" value="'+j+'" data-testid="q'+q.pos+'-o'+j+'">'+esc(o)+'</label>'});h+='</fieldset>'});
+    h+='<button class="p" id="sub" data-testid="submit-quiz">إرسال الإجابات</button><div data-testid="quiz-result" role="status" class="'+(sc!=null?'okm':'')+'">'+(sc!=null?'نتيجتك: '+sc+'٪':'')+'</div><div class="err" data-testid="quiz-error">'+esc(st.err)+'</div></section>'}
+  $("#app").innerHTML=h;
+  var un=$("#unen");if(un)un.onclick=async function(){if(!confirm("سيُحذف تقدّمك في هذه الدورة. هل تريد المتابعة؟"))return;
+    try{await api("DELETE","/courses/"+c.id+"/enroll");toast("تم إلغاء التسجيل");go("mine")}catch(e){toast(e.message)}};
+  var s=$("#sub");if(s)s.onclick=async function(){
+    var a=c.quiz.map(function(q){var r=document.querySelector('input[name="q'+q.pos+'"]:checked');return r?+r.value:null});
+    try{var r=await api("POST","/courses/"+c.id+"/quiz",{answers:a});st.err="";st.res=r.score}catch(e){st.err=e.message}
+    detail()}}
+
+async function manage(){
+  var l=await api("GET","/teacher/courses");
+  var h='<h1>إدارة الدورات</h1><button class="p" data-nav="edit" data-testid="new-course-btn">دورة جديدة</button>';
+  if(!l.length)h+='<p class="mut" data-testid="empty-manage">لم تنشئ أي دورة بعد.</p>';
+  h+='<div class="scroll" style="margin-top:14px"><table style="width:100%;border-collapse:collapse" data-testid="teacher-table"><tr><th align="right">الدورة</th><th>الدروس</th><th>الطلاب</th><th></th></tr>';
+  l.forEach(function(c){h+='<tr data-testid="row-'+c.id+'" style="border-top:1px solid var(--line)"><td>'+esc(c.title)+'</td><td align="center">'+c.lessons+'</td><td align="center" data-testid="students-'+c.id+'">'+c.students+'</td><td><button data-edit="'+c.id+'" data-testid="edit-'+c.id+'">تعديل</button></td></tr>'});
+  $("#app").innerHTML=h+'</table></div>'}
+
+async function edit(){
+  var id=st.cid,c=id?await api("GET","/teacher/courses/"+id):{title:"",descr:"",lessons:[],quiz:[],students:[]};
+  var h='<button data-nav="manage" data-testid="back-btn">رجوع</button><h1>'+(id?'تعديل الدورة':'دورة جديدة')+'</h1><section class="card">'+
+  '<label for="ct">عنوان الدورة</label><input id="ct" data-testid="new-title"><label for="cd">الوصف</label><textarea id="cd" rows="2" data-testid="new-desc"></textarea>'+
+  '<label for="cl">الدروس (درس في كل سطر بصيغة: العنوان | المحتوى)</label><textarea id="cl" rows="4" data-testid="new-lessons"></textarea>'+
+  '<label for="cq">أسئلة الاختبار (سؤال في كل سطر: السؤال | خيار ؛ خيار ؛ خيار | رقم الإجابة الصحيحة)</label><textarea id="cq" rows="4" data-testid="new-quiz"></textarea>'+
+  '<div class="err" role="alert" data-testid="course-error"></div><div class="row" style="margin-top:12px"><button class="p" id="add" data-testid="add-course">حفظ الدورة</button>'+(id?'<button id="del" data-testid="delete-course">حذف الدورة</button>':'')+'</div></section>';
+  if(id){h+='<h2 style="margin-top:20px">الطلاب المسجّلون</h2><div class="scroll"><table style="width:100%;border-collapse:collapse" data-testid="students-table"><tr><th align="right">الاسم</th><th align="right">البريد</th><th>التقدّم</th><th>الاختبار</th></tr>';
+    if(!c.students.length)h+='<tr><td colspan="4" class="mut" data-testid="no-students">لا يوجد طلاب مسجّلون بعد.</td></tr>';
+    c.students.forEach(function(s,i){h+='<tr data-testid="student-'+i+'" style="border-top:1px solid var(--line)"><td>'+esc(s.name)+'</td><td dir="ltr" align="right">'+esc(s.email)+'</td><td align="center">'+s.progress+'٪</td><td align="center">'+(s.score==null?'—':s.score+'٪')+'</td></tr>'});h+='</table></div>'}
+  $("#app").innerHTML=h;
+  $("#ct").value=c.title;$("#cd").value=c.descr;
+  $("#cl").value=c.lessons.map(function(l){return l.title+" | "+l.body}).join("\n");
+  $("#cq").value=c.quiz.map(function(q){return q.q+" | "+q.options.join(" ؛ ")+" | "+(q.answer+1)}).join("\n");
+  function lines(t){return t.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
+  function fail(m){$("[data-testid=course-error]").textContent=m}
+  $("#add").onclick=async function(){
+    var ls=lines($("#cl").value).map(function(x){var p=x.split("|");return{title:p[0].trim(),body:p.slice(1).join("|").trim()}});
+    var qs=lines($("#cq").value).map(function(x){var p=x.split("|");return{q:p[0].trim(),options:(p[1]||"").split(/[;؛]/).map(function(o){return o.trim()}).filter(Boolean),answer:(parseInt(p[2],10)||0)-1}});
+    try{await api(id?"PUT":"POST",id?"/courses/"+id:"/courses",{title:$("#ct").value,descr:$("#cd").value,lessons:ls,quiz:qs});toast(id?"تم حفظ التعديلات":"تمت إضافة الدورة");go("manage")}catch(e){fail(e.message)}};
+  var d=$("#del");if(d)d.onclick=async function(){if(!confirm("سيُحذف الدورة وكل تسجيلات الطلاب فيها. هل تريد المتابعة؟"))return;
+    try{await api("DELETE","/courses/"+id);toast("تم حذف الدورة");go("manage")}catch(e){fail(e.message)}}}
+
+async function profile(){
+  var u=st.user;
+  $("#app").innerHTML='<h1>حسابي</h1><section class="card" data-testid="profile-card"><p data-testid="profile-name">'+esc(u.name)+'</p><p class="mut" dir="ltr" style="text-align:right" data-testid="profile-email">'+esc(u.email)+'</p><p class="mut" data-testid="profile-role">'+(u.role==="teacher"?"معلّم":"طالب")+'</p></section>'+
+  '<section class="card" style="margin-top:14px"><h2>تغيير كلمة المرور</h2><label for="pc">كلمة المرور الحالية</label><input id="pc" type="password" data-testid="pw-current" autocomplete="current-password">'+
+  '<label for="pn">كلمة المرور الجديدة</label><input id="pn" type="password" data-testid="pw-new" autocomplete="new-password"><div role="status" data-testid="pw-msg" style="margin-top:8px"></div>'+
+  '<button class="p" id="pws" data-testid="pw-submit" style="margin-top:12px">حفظ كلمة المرور</button></section>';
+  $("#pws").onclick=async function(){var m=$("[data-testid=pw-msg]");
+    try{await api("POST","/change-password",{current:$("#pc").value,next:$("#pn").value});m.className="okm";m.textContent="تم تغيير كلمة المرور.";$("#pc").value="";$("#pn").value=""}
+    catch(e){m.className="err";m.textContent=e.message}}}
+
+async function render(){
+  topbar();
+  if(!st.user)return loginView();
+  try{await({catalog:catalog,mine:mine,detail:detail,manage:manage,edit:edit,profile:profile})[st.view]();wireNav()}
+  catch(e){$("#app").innerHTML='<p class="err" role="alert" data-testid="page-error">'+esc(e.message)+'</p>'}}
+(async function(){if(T){try{st.user=await api("GET","/me");if(st.user.role==="teacher")st.view="manage"}catch(e){T=null}}render()})();
+</script>
+</body>
+</html>
